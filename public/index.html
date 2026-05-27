@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+
+<meta charset="UTF-8">
+
+<title>GMod Server Status</title>
+
+<link rel="icon" type="image/png" href="/flavicon.png">
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-image: url('/background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+
+    color: #f8fafc;
+    font-family: Arial, sans-serif;
+    padding: 40px;
+    margin: 0;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+        linear-gradient(
+            135deg,
+            rgba(3, 7, 18, 0.78),
+            rgba(30, 41, 59, 0.42),
+            rgba(120, 53, 15, 0.30)
+        );
+    z-index: -1;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+
+    background: rgba(10, 15, 28, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    padding: 34px;
+    border-radius: 24px;
+
+    box-shadow:
+        0 0 35px rgba(0, 0, 0, 0.65),
+        inset 0 0 35px rgba(255, 255, 255, 0.03);
+}
+
+h1 {
+    margin-top: 0;
+    font-size: 38px;
+    letter-spacing: 0.5px;
+    color: #f8fafc;
+    text-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.server-logo {
+    width: 90px;
+    height: 90px;
+
+    object-fit: cover;
+
+    transition: 0.2s ease;
+}
+
+.server-logo:hover {
+    transform: scale(1.05);
+}
+
+h2 {
+    margin-top: 30px;
+    color: #e2e8f0;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
+.player {
+    background: rgba(30, 41, 59, 0.88);
+    color: #f8fafc;
+
+    padding: 14px 18px;
+    margin-top: 12px;
+    border-radius: 16px;
+
+    border: 1px solid rgba(255, 255, 255, 0.10);
+
+    box-shadow:
+        0 0 12px rgba(15, 23, 42, 0.65),
+        inset 0 0 18px rgba(255, 255, 255, 0.03);
+
+    transition: 0.2s ease;
+}
+
+.player:hover {
+    transform: scale(1.01);
+    filter: brightness(1.10);
+}
+
+.online {
+    color: #22c55e;
+}
+
+.offline {
+    color: #ef4444;
+}
+
+.status-online {
+    display: inline-block;
+    background: #16a34a;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 14px;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.65);
+}
+
+.status-offline {
+    display: inline-block;
+    background: #991b1b;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 14px;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
+.connect-button {
+    display: inline-block;
+    background: #2563eb;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 14px;
+    font-weight: bold;
+    font-size: 16px;
+    text-decoration: none;
+    box-shadow: 0 0 14px rgba(37, 99, 235, 0.65);
+    transition: 0.2s ease;
+}
+
+.connect-button:hover {
+    background: #1d4ed8;
+    transform: scale(1.03);
+}
+
+.server-details {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    padding: 18px;
+    margin-top: 8px;
+    box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.03);
+}
+
+.server-details div {
+    margin-bottom: 10px;
+}
+
+.server-details strong {
+    color: #bfdbfe;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 10px;
+    color: #f8fafc;
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+}
+
+details {
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 14px 18px;
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.35);
+}
+
+input,
+select,
+button {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    margin-right: 5px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+}
+
+input::placeholder {
+    color: #94a3b8;
+}
+
+button {
+    cursor: pointer;
+    background: rgba(180, 83, 9, 0.95);
+    color: white;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+button:hover {
+    background: rgba(217, 119, 6, 1);
+    transform: scale(1.03);
+}
+
+a {
+    color: #93c5fd;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+
+    <h1>Garry's Mod Server Status</h1>
+
+    <img src="/egm.png" class="server-logo">
+
+</div>
+
+
+
+
+</details>
+<div id="serverInfo">
+    Lade Daten...
+</div>
+<details style="margin-top:20px; margin-bottom:20px;">
+
+    <summary>
+        Gespeicherte Spieler
+    </summary>
+
+    <div style="margin-top:15px; margin-bottom:20px;">
+
+        <input id="markName" placeholder="Name eingeben">
+
+        <select id="markCategory">
+            <option value="Einheit">Einheit</option>
+            <option value="Watchlist">Watchlist</option>
+            <option value="Buddys">Buddys</option>
+        </select>
+
+        <button onclick="addMarkedPlayer()">
+            Speichern
+        </button>
+
+    </div>
+
+    <div id="markedPlayers"></div>
+</details>
+
+<h2>Spielerliste</h2>
+
+<div id="playerList"></div>
+
+</div>
+
+<script>
+
+let markedPlayers = [];
+
+async function loadMarkedPlayers() {
+
+    const response = await fetch("/api/marked-players");
+    markedPlayers = await response.json();
+
+    const box = document.getElementById("markedPlayers");
+
+    box.innerHTML = "";
+
+    markedPlayers.forEach(player => {
+
+        box.innerHTML += `
+            <div class="player">
+
+                <strong>${player.name}</strong>
+                - ${player.category}
+
+                <button onclick="deleteMarkedPlayer('${player.name}')">
+                    Löschen
+                </button>
+
+            </div>
+        `;
+    });
+}
+
+async function addMarkedPlayer() {
+
+    const name = document.getElementById("markName").value.trim();
+    const category = document.getElementById("markCategory").value;
+
+    if (!name) {
+        alert("Bitte Namen eingeben");
+        return;
+    }
+
+    await fetch("/api/marked-players", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ name, category })
+    });
+
+    document.getElementById("markName").value = "";
+
+    await loadMarkedPlayers();
+    await loadServer();
+}
+
+async function deleteMarkedPlayer(name) {
+
+    await fetch(`/api/marked-players/${encodeURIComponent(name)}`, {
+        method: "DELETE"
+    });
+
+    await loadMarkedPlayers();
+    await loadServer();
+}
+
+async function loadServer() {
+
+    try {
+
+        const response = await fetch("/api/server-status");
+        const data = await response.json();
+
+        const serverInfo = document.getElementById("serverInfo");
+        const playerList = document.getElementById("playerList");
+
+        if (!data.online) {
+
+            serverInfo.innerHTML = `
+                <div class="status-offline">
+                    🔴 OFFLINE
+                </div>
+            `;
+
+            return;
+        }
+
+        serverInfo.innerHTML = `
+
+            <div class="status-online">
+                🟢 ONLINE
+            </div>
+
+            <div class="server-details">
+
+                <div>
+                    <strong>Name:</strong>
+                    ${data.name}
+                </div>
+
+                <div>
+                    <strong>Map:</strong>
+                    ${data.map}
+                </div>
+
+                <div>
+                    <strong>Spieler:</strong>
+                    ${data.playersOnline}/${data.maxPlayers}
+                </div>
+
+                <div>
+                    <strong>Ping:</strong>
+                    ${data.ping} ms
+                </div>
+
+                <div style="margin-top:15px;">
+
+                    <a class="connect-button"
+   href="steam://connect/84.200.229.42:27015">
+
+    ➡️ Direkt verbinden
+
+</a>
+
+                </div>
+
+            </div>
+        `;
+
+        playerList.innerHTML = "";
+
+        if (data.players.length === 0) {
+
+            playerList.innerHTML = `
+                <div class="player">
+                    Keine Spieler online
+                </div>
+            `;
+
+            return;
+        }
+
+        const priorityPlayer = "maci";
+
+        data.players.sort((a, b) => {
+
+    const getPriority = (player) => {
+
+        const playerName = player.name.toLowerCase();
+
+        if (playerName === "maci") {
+            return 0;
+        }
+
+        const marked = markedPlayers.find(
+            p => p.name.toLowerCase() === playerName
+        );
+
+        if (!marked) {
+            return 4;
+        }
+
+        if (marked.category === "Buddys") {
+            return 1;
+        }
+
+        if (marked.category === "Watchlist") {
+            return 2;
+        }
+
+        if (marked.category === "Einheit") {
+            return 3;
+        }
+
+        return 4;
+    };
+
+    return getPriority(a) - getPriority(b);
+});
+
+        data.players.forEach(player => {
+
+            const marked = markedPlayers.find(
+                p => p.name.toLowerCase() === player.name.toLowerCase()
+            );
+
+            const backgroundColor =
+    marked?.category === "Einheit"
+        ? "#64748b"
+        : marked?.category === "Buddys"
+        ? "#15803d"
+        : marked?.category === "Watchlist"
+        ? "#ca8a04"
+        : "#334155";
+
+const glowColor =
+    marked?.category === "Einheit"
+        ? "rgba(100, 116, 139, 0.55)"
+        : marked?.category === "Buddys"
+        ? "rgba(21, 128, 61, 0.55)"
+        : marked?.category === "Watchlist"
+        ? "rgba(202, 138, 4, 0.55)"
+        : "rgba(51, 65, 85, 0.45)";
+
+            playerList.innerHTML += `
+                <div class="player"
+     style="background:${backgroundColor}; box-shadow:0 0 12px ${glowColor};">
+
+                    <strong style="font-weight:bold;">
+                        ${player.name}
+                    </strong>
+
+                    <br>
+
+                    ${marked
+                        ? `Kategorie: ${marked.category}<br>`
+                        : ""}
+
+                    Spielzeit: ${player.playtime} Minuten
+
+                </div>
+            `;
+        });
+
+    } catch (err) {
+
+        document.getElementById("serverInfo").innerHTML = `
+            <div class="status-offline">
+                🔴 OFFLINE
+            </div>
+        `;
+    }
+}
+
+async function init() {
+
+    await loadMarkedPlayers();
+    await loadServer();
+}
+
+init();
+
+setInterval(loadServer, 30000);
+
+</script>
+
+</body>
+</html>
