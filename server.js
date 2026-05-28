@@ -1,7 +1,17 @@
+require("dotenv").config();
+const session = require("express-session");
+const bcrypt = require("bcrypt");
+
+const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const ADMIN_USER = process.env.ADMIN_USER;
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
+
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const { GameDig } = require("gamedig");
+
 
 const app = express();
 
@@ -19,7 +29,6 @@ const SERVER_CONFIG = {
 
 const WEB_PORT = 3000;
 
-const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1508840959847436522/KXZyiaQGHykvhNEq2OsdpSxLzzbaMDCb1bZcuYTKRQegq0grdwt1KQ3PQ0_G6L3byRl1";
 
 const WATCH_FILE = path.join(__dirname, "players.json");
 const PLAYTIME_FILE = path.join(__dirname, "playtime.json");
@@ -52,6 +61,19 @@ let maciSessionStart = null;
 */
 
 app.use(express.json());
+
+app.use(session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false,
+    maxAge: 1000 * 60 * 60 * 12
+  }
+}));
+
 app.use(express.static(path.join(__dirname, "public")));
 
 /*
@@ -243,10 +265,110 @@ async function checkWatchlistJoins(players) {
 }
 
 /*
+
+function requireLogin(req, res, next) {
+  if (req.session && req.session.loggedIn) {
+    return next();
+  }
+
+  return res.status(401).json({
+    error: "Nicht eingeloggt"
+  });
+}
+
+app.post("/api/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  if (username !== ADMIN_USER) {
+    return res.status(401).json({
+      success: false,
+      error: "Login fehlgeschlagen"
+    });
+  }
+
+  const passwordOk = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+
+  if (!passwordOk) {
+    return res.status(401).json({
+      success: false,
+      error: "Login fehlgeschlagen"
+    });
+  }
+
+  req.session.loggedIn = true;
+
+  res.json({
+    success: true
+  });
+});
+
+app.post("/api/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.json({
+      success: true
+    });
+  });
+});
+
+app.get("/api/auth-status", (req, res) => {
+  res.json({
+    loggedIn: !!req.session.loggedIn
+  });
+});
+
   =========================
   API ROUTES
   =========================
 */
+function requireLogin(req, res, next) {
+  if (req.session && req.session.loggedIn) {
+    return next();
+  }
+
+  return res.status(401).json({
+    error: "Nicht eingeloggt"
+  });
+}
+
+app.post("/api/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  if (username !== ADMIN_USER) {
+    return res.status(401).json({
+      success: false,
+      error: "Login fehlgeschlagen"
+    });
+  }
+
+  const passwordOk = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+
+  if (!passwordOk) {
+    return res.status(401).json({
+      success: false,
+      error: "Login fehlgeschlagen"
+    });
+  }
+
+  req.session.loggedIn = true;
+
+  res.json({
+    success: true
+  });
+});
+
+app.post("/api/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.json({
+      success: true
+    });
+  });
+});
+
+app.get("/api/auth-status", (req, res) => {
+  res.json({
+    loggedIn: !!req.session.loggedIn
+  });
+});
 
 app.get("/api/server-status", async (req, res) => {
   try {
@@ -296,7 +418,7 @@ app.get("/api/marked-players", (req, res) => {
   res.json(loadMarkedPlayers());
 });
 
-app.post("/api/marked-players", (req, res) => {
+app.post("/api/marked-players", requireLogin, (req, res) => {
   const { name, category } = req.body;
 
   const allowedCategories = ["Einheit", "Watchlist", "Buddys"];
@@ -331,7 +453,7 @@ app.post("/api/marked-players", (req, res) => {
   });
 });
 
-app.delete("/api/marked-players/:name", (req, res) => {
+app.delete("/api/marked-players/:name", requireLogin, (req, res) => {
   const name = req.params.name.toLowerCase();
 
   const players = loadMarkedPlayers();

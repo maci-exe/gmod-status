@@ -260,7 +260,13 @@ a {
         Gespeicherte Spieler
     </summary>
 
-    <div style="margin-top:15px; margin-bottom:20px;">
+    <div id="loginBox" style="margin-top:15px; margin-bottom:20px;">
+        <input id="loginUser" placeholder="Benutzername">
+        <input id="loginPass" type="password" placeholder="Passwort">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div id="adminBox" style="display:none; margin-top:15px; margin-bottom:20px;">
 
         <input id="markName" placeholder="Name eingeben">
 
@@ -274,9 +280,14 @@ a {
             Speichern
         </button>
 
+        <button onclick="logout()">
+            Logout
+        </button>
+
     </div>
 
     <div id="markedPlayers"></div>
+
 </details>
 
 <h2>Spielerliste</h2>
@@ -288,6 +299,52 @@ a {
 <script>
 
 let markedPlayers = [];
+let isLoggedIn = false;
+
+async function checkAuth() {
+    const response = await fetch("/api/auth-status");
+    const data = await response.json();
+
+    isLoggedIn = data.loggedIn;
+
+    document.getElementById("loginBox").style.display =
+        isLoggedIn ? "none" : "block";
+
+    document.getElementById("adminBox").style.display =
+        isLoggedIn ? "block" : "none";
+}
+
+async function login() {
+    const username = document.getElementById("loginUser").value;
+    const password = document.getElementById("loginPass").value;
+
+    const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ username, password })
+    });
+
+    if (!response.ok) {
+        alert("Login fehlgeschlagen");
+        return;
+    }
+
+    document.getElementById("loginPass").value = "";
+
+    await checkAuth();
+    await loadMarkedPlayers();
+}
+
+async function logout() {
+    await fetch("/api/logout", {
+        method: "POST"
+    });
+
+    await checkAuth();
+    await loadMarkedPlayers();
+}
 
 async function loadMarkedPlayers() {
 
@@ -300,19 +357,19 @@ async function loadMarkedPlayers() {
 
     markedPlayers.forEach(player => {
 
-        box.innerHTML += `
-            <div class="player">
+    box.innerHTML += `
+        <div class="player">
 
-                <strong>${player.name}</strong>
-                - ${player.category}
+            <strong>${player.name}</strong>
+            - ${player.category}
 
-                <button onclick="deleteMarkedPlayer('${player.name}')">
-                    Löschen
-                </button>
+            ${isLoggedIn
+                ? `<button onclick="deleteMarkedPlayer('${player.name}')">Löschen</button>`
+                : ""}
 
-            </div>
-        `;
-    });
+        </div>
+    `;
+});
 }
 
 async function addMarkedPlayer() {
@@ -519,6 +576,7 @@ const glowColor =
 
 async function init() {
 
+    await checkAuth();
     await loadMarkedPlayers();
     await loadServer();
 }
